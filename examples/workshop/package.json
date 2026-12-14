@@ -1,0 +1,11 @@
+{
+  "name": "workshop-office-hours-example",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": { "start": "node workshop.mjs" },
+  "dependencies": {
+    "open-booking-starter": "https://github.com/adicoapxgroup/open-booking-starter/releases/download/v0.2.0/open-booking-starter-0.2.0.tgz"
+  }
+}

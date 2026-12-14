@@ -1,0 +1,15 @@
+name: Pilot feedback
+description: Report a workshop trial or an independent integration
+body:
+  - type: textarea
+    id: experience
+    attributes:
+      label: What you tried and what happened
+      description: Include the version, environment, workflow and first setup blocker. Omit attendee details, booking codes and private links.
+    validations:
+      required: true
+  - type: input
+    id: public_evidence
+    attributes:
+      label: Public integration or dependency link
+      description: Optional. Share a public link only if you have permission.

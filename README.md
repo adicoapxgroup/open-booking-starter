@@ -4,6 +4,8 @@ A single-host appointment scheduler with a reusable SQLite core. Choose a slot, 
 
 The [browser demo source](docs/) uses fictional slots and runs without a server or account. The local app below runs the same booking lifecycle against SQLite.
 
+The [workshop office-hours example](examples/workshop/) installs the released core and runs a persistent booking workflow from a terminal. See [Pilot Booking Starter](PILOT.md) to try it in your own setting and share feedback.
+
 ## Run locally
 
 1. Install Node.js 22.13 or later with the built-in SQLite module enabled.
@@ -52,7 +54,7 @@ The demo has one host and requires no provider accounts, credentials or attendee
 
 The release package exports `createBookingStore`, `candidateSlots` and `BookingError` from `open-booking-starter`. Import `appointmentCalendar` from `open-booking-starter/calendar`. The core does not start a server. The host app supplies its schedule, SQLite database path, and access controls.
 
-From the source directory, run `npm pack` to create the package archive or download the core archive from [Releases](https://github.com/adicoapxgroup/open-booking-starter/releases). In a separate Node project, run `npm install --ignore-scripts /path/to/open-booking-starter-0.2.0.tgz`. Copy [the consumer example](examples/consumer.mjs) into that project and run it with `node consumer.mjs`. It prints an appointment file generated from a fictional booking. The archive is distributed through GitHub Releases.
+From the source directory, run `npm pack` to create the package archive or download the core archive from [Releases](https://github.com/adicoapxgroup/open-booking-starter/releases). In a separate Node project, run `npm install --ignore-scripts /path/to/open-booking-starter-0.2.1.tgz`. Copy [the consumer example](examples/consumer.mjs) into that project and run it with `node consumer.mjs`. It prints an appointment file generated from a fictional booking. The archive is distributed through GitHub Releases.
 
 ## Back up and restore
 
