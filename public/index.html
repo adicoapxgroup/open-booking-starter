@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Booking Starter</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <a class="wordmark" href="/">Booking Starter</a>
+      <a class="manage-link" href="#manage">Manage booking</a>
+    </header>
+    <section class="intro" aria-labelledby="page-title">
+      <h1 id="page-title">Book an appointment</h1>
+      <p>Choose an available time with the demo host. You can move or cancel it using your booking code.</p>
+    </section>
+    <div class="columns">
+      <section class="panel" aria-labelledby="schedule-title">
+        <h2 id="schedule-title">Choose a time</h2>
+        <p id="host-details" class="muted">Loading availability…</p>
+        <div class="filters">
+          <label for="zone">Your time zone
+            <select id="zone" autocomplete="off"></select>
+          </label>
+          <label for="day">Date
+            <select id="day" autocomplete="off" disabled></select>
+          </label>
+        </div>
+        <fieldset>
+          <legend>Available start times</legend>
+          <div class="slots" id="slots"></div>
+        </fieldset>
+        <p id="availability-message" class="message" role="status"></p>
+        <div class="review" id="booking-review" hidden>
+          <h3 id="review-title">Review your booking</h3>
+          <dl id="review-times"></dl>
+          <div class="actions">
+            <button type="button" class="primary" id="confirm">Confirm booking</button>
+          </div>
+        </div>
+        <button type="button" id="discard" hidden>Exit rescheduling</button>
+        <button type="button" id="retry-create" hidden>Retry appointment confirmation</button>
+        <button type="button" id="refresh" class="text-button">Refresh availability</button>
+      </section>
+      <section class="panel" id="manage" aria-labelledby="manage-title">
+        <h2 id="manage-title">Manage booking</h2>
+        <p class="muted">Enter a booking code to see, move or cancel your appointment.</p>
+        <form id="lookup" autocomplete="off">
+          <label for="lookup-code">Booking code</label>
+          <input id="lookup-code" type="password" maxlength="101" required spellcheck="false" autocapitalize="off">
+          <button type="submit" id="lookup-button">Find booking</button>
+        </form>
+        <p id="management-message" class="message" role="status"></p>
+        <section class="review" id="current" aria-labelledby="current-title" hidden>
+          <h3 id="current-title" tabindex="-1">Current booking</h3>
+          <dl id="current-details"></dl>
+          <div id="manage-actions" class="actions">
+            <button type="button" id="move">Reschedule</button>
+            <button type="button" id="cancel">Cancel booking</button>
+          </div>
+          <div class="cancel-review" id="cancel-review" hidden>
+            <p>Cancel this appointment and release its time?</p>
+            <div class="actions">
+              <button type="button" class="danger" id="confirm-cancel">Confirm cancellation</button>
+              <button type="button" id="keep">Keep booking</button>
+            </div>
+          </div>
+        </section>
+        <section class="review" id="saved-code" aria-labelledby="saved-code-title" hidden>
+          <h3 id="saved-code-title">Save your booking code</h3>
+          <p>Keep this code somewhere private. It grants access to this appointment.</p>
+          <input id="new-code" type="text" aria-label="Your new booking code" autocomplete="off" readonly>
+          <button type="button" id="copy">Copy code</button>
+        </section>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
