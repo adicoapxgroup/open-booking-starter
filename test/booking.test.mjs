@@ -157,6 +157,37 @@ test('the fall DST fold keeps both occurrences as distinct UTC instants', () => 
   ]);
 });
 
+test('a skipped Apia calendar date has no slots and adjoining dates keep their UTC starts', () => {
+  const hours = {
+    ...schedule,
+    timeZone: 'Pacific/Apia',
+    weekdays: [4, 5, 6],
+    openMinute: 9 * 60,
+    closeMinute: 9 * 60 + 30,
+    durationMinutes: 30,
+    horizonDays: 3,
+  };
+  const starts = candidateSlots(hours, Date.parse('2011-12-29T10:00:00Z'));
+  const dateFormatter = new Intl.DateTimeFormat('en', {
+    timeZone: hours.timeZone,
+    calendar: 'gregory',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  const localDates = starts.map(start => {
+    const parts = Object.fromEntries(dateFormatter.formatToParts(new Date(start))
+      .filter(part => part.type !== 'literal').map(part => [part.type, part.value]));
+    return `${parts.year}-${parts.month}-${parts.day}`;
+  });
+
+  assert.deepEqual(starts.map(start => new Date(start).toISOString()), [
+    '2011-12-29T19:00:00.000Z',
+    '2011-12-30T19:00:00.000Z',
+  ]);
+  assert.deepEqual(localDates, ['2011-12-29', '2011-12-31']);
+});
+
 test('a late booking, out-of-grid instant and inactive weekday are unavailable', t => {
   const store = testStore(t);
   for (const date of ['2026-04-06T07:59:00Z', '2026-04-06T09:01:00Z', '2026-04-12T09:00:00Z']) {
