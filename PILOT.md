@@ -7,6 +7,7 @@ If you organize office hours, workshops, or short appointments, try the [worksho
 1. Install from a fresh checkout. Record the version, operating system, and Node.js version.
 2. Configure a time zone and office-hours window. Book a slot well ahead of the minimum notice cutoff, restart, move the booking, and cancel it. Check whether the released time reappears under the current schedule.
 3. Record the first setup blocker and the workflow you could or could not complete. If you use it independently in a real event or project, say what the software handled and link to a public dependency or version reference if you have permission to share it.
+4. If you use it again, add the follow-up to the same report. Say what you kept, what you changed and which Booking Starter version you used. If a fix helped, link to it so the next organizer can see what changed.
 
 ## What to report
 

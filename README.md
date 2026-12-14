@@ -4,7 +4,7 @@ A single-host appointment scheduler with a reusable SQLite core. Choose a slot, 
 
 The [browser demo source](docs/) uses fictional slots and runs without a server or account. The local app below runs the same booking lifecycle against SQLite.
 
-The [workshop office-hours example](examples/workshop/) installs the released core and runs a persistent booking workflow from a terminal. See [Pilot Booking Starter](PILOT.md) to try it in your own setting and share feedback.
+The [workshop office-hours example](examples/workshop/) installs the released core and runs a persistent booking workflow from a terminal. Try it in your own setting and [share pilot feedback](PILOT.md). The [calendar import walkthrough](docs/calendar-import.md) provides synthetic booking, move and cancellation files for testing a calendar client.
 
 ## Run locally
 
