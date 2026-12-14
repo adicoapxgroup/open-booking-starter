@@ -16,5 +16,7 @@ From the project directory, run `npm test` with Node.js 22.13 or later. Run `npm
 ## Work to start with
 
 1. Improve keyboard navigation and focus feedback in the slot picker. Check that the selected day, time and booking review remain clear throughout a keyboard-only flow.
-2. Expand time-zone coverage with a non-hour daylight-saving transition and a host schedule close to midnight. Assert the displayed start and end and the exact UTC values.
-3. Verify local SQLite backup and restore with synthetic bookings. Document the commands and confirm that a restored appointment retains its state and can be managed with its original code.
+2. Expand time-zone coverage for date-line changes. Assert the displayed start and end and the exact UTC values.
+3. Try the integration example in a fresh project or import synthetic calendar revisions into a calendar client. Report the environment and what happened.
+
+Read the [roadmap](ROADMAP.md) and [open issues](https://github.com/adicoapxgroup/open-booking-starter/issues) before starting.

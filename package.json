@@ -1,10 +1,13 @@
 {
-  "name": "booking-starter",
-  "version": "0.1.0",
+  "name": "open-booking-starter",
+  "version": "0.2.0",
+  "description": "A single-host appointment scheduling core backed by SQLite",
   "private": true,
   "license": "MIT",
   "type": "module",
   "engines": { "node": ">=22.13" },
+  "exports": { ".": "./booking.mjs", "./calendar": "./calendar.mjs" },
+  "files": ["booking.mjs", "calendar.mjs"],
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test"

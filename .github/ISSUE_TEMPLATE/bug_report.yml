@@ -1,0 +1,23 @@
+name: Bug report
+description: Report a reproducible problem with the app, core, or demo
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Booking Starter version and environment
+      description: Include the tag or commit, operating system, and Node or browser version.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use fictional appointments. Keep booking codes and database files private.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual results
+    validations:
+      required: true

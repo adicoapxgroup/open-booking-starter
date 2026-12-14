@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BookingError, createBookingStore } from './booking.mjs';
+import { appointmentCalendar } from './calendar.mjs';
 import schedule from './schedule.mjs';
 
 const resources = new Map([
@@ -10,7 +11,7 @@ const resources = new Map([
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
 ]);
-const managementPath = /^\/api\/bookings\/([0-9a-f-]{36})(?:\/(reschedule|cancel))?$/;
+const managementPath = /^\/api\/bookings\/([0-9a-f-]{36})(?:\/(reschedule|cancel|calendar))?$/;
 const maxBody = 1024;
 const securityHeaders = {
   'Cache-Control': 'no-store',
@@ -20,9 +21,9 @@ const securityHeaders = {
   'X-Frame-Options': 'DENY',
 };
 
-function send(response, status, value, type = 'application/json; charset=utf-8') {
+function send(response, status, value, type = 'application/json; charset=utf-8', headers = {}) {
   const body = type.startsWith('application/json') ? JSON.stringify(value) : value;
-  response.writeHead(status, { ...securityHeaders, 'Content-Type': type });
+  response.writeHead(status, { ...securityHeaders, 'Content-Type': type, ...headers });
   response.end(body);
 }
 
@@ -84,7 +85,11 @@ export function createBookingServer({ databasePath, hostSchedule = schedule, now
         const [, reference, action] = match;
         const secret = managementSecret(request);
         if (method === 'GET' && !action) return send(response, 200, store.get(reference, secret));
-        if (method === 'POST' && action) {
+        if (method === 'GET' && action === 'calendar') {
+          return send(response, 200, appointmentCalendar(store.get(reference, secret)), 'text/calendar; charset=utf-8',
+            { 'Content-Disposition': 'attachment; filename="appointment.ics"' });
+        }
+        if (method === 'POST' && (action === 'cancel' || action === 'reschedule')) {
           store.get(reference, secret);
           const details = await readJson(request);
           const booking = action === 'cancel' ?

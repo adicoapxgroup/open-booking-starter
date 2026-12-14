@@ -29,7 +29,10 @@ function localClock(zone) {
 }
 
 function getSchedule(schedule) {
-  const { timeZone, weekdays, openMinute, closeMinute, durationMinutes, horizonDays } = schedule;
+  const {
+    timeZone, weekdays, openMinute, closeMinute, durationMinutes, horizonDays,
+    closedDates = [], minimumNoticeMinutes = 0, bufferMinutes = 0,
+  } = schedule;
   if (typeof timeZone !== 'string' || !timeZone) throw new TypeError('Provide an IANA time zone.');
   localClock(timeZone);
   if (!Array.isArray(weekdays) || !weekdays.length ||
@@ -39,16 +42,31 @@ function getSchedule(schedule) {
       openMinute + durationMinutes > closeMinute || horizonDays < 1 || horizonDays > 31) {
     throw new TypeError('Invalid weekly availability.');
   }
-  return { timeZone, weekdays, openMinute, closeMinute, durationMinutes, horizonDays };
+  if (!Array.isArray(closedDates) || closedDates.some(date => {
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return true;
+    const instant = new Date(`${date}T00:00:00Z`);
+    return !Number.isFinite(instant.getTime()) || instant.toISOString().slice(0, 10) !== date;
+  })) throw new TypeError('Closed dates must be valid YYYY-MM-DD dates.');
+  if (!Number.isInteger(minimumNoticeMinutes) || minimumNoticeMinutes < 0 || minimumNoticeMinutes > 44_640 ||
+      !Number.isInteger(bufferMinutes) || bufferMinutes < 0 || bufferMinutes > 720) {
+    throw new TypeError('Notice must be 0 to 44640 minutes and buffer must be 0 to 720 minutes.');
+  }
+  return {
+    timeZone, weekdays, openMinute, closeMinute, durationMinutes, horizonDays,
+    closedDates, minimumNoticeMinutes, bufferMinutes,
+  };
 }
 
 export function candidateSlots(schedule, now) {
   const asWallTime = localClock(schedule.timeZone);
   const localToday = Math.floor(asWallTime(now) / DAY) * DAY;
   const starts = [];
+  const earliest = now + (schedule.minimumNoticeMinutes ?? 0) * MINUTE;
   for (let day = 0; day < schedule.horizonDays; day++) {
     const midnight = localToday + day * DAY;
-    if (!schedule.weekdays.includes(new Date(midnight).getUTCDay())) continue;
+    const date = new Date(midnight);
+    if (!schedule.weekdays.includes(date.getUTCDay()) ||
+        schedule.closedDates?.includes(date.toISOString().slice(0, 10))) continue;
 
     // Sample the offsets on both sides of a transition, then verify every
     // candidate against the original wall time. A fold keeps both instants.
@@ -62,7 +80,7 @@ export function candidateSlots(schedule, now) {
       const wall = midnight + minute * MINUTE;
       for (const offset of offsets) {
         const start = wall - offset;
-        if (start > now && asWallTime(start) === wall) starts.push(start);
+        if (start > now && start >= earliest && asWallTime(start) === wall) starts.push(start);
       }
     }
   }
@@ -72,7 +90,7 @@ export function candidateSlots(schedule, now) {
 function publicBooking(row) {
   return {
     reference: row.reference, start: row.start_ms, end: row.end_ms,
-    status: row.status, revision: row.revision,
+    status: row.status, revision: row.revision, updated: row.updated_ms,
   };
 }
 
@@ -80,9 +98,9 @@ export function createBookingStore({ databasePath, schedule, now = Date.now }) {
   const configuredSchedule = getSchedule(schedule);
   const database = new DatabaseSync(databasePath);
   try {
+    database.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL;');
+    database.exec('BEGIN IMMEDIATE');
     database.exec(`
-      PRAGMA busy_timeout = 5000;
-      PRAGMA journal_mode = WAL;
       CREATE TABLE IF NOT EXISTS schedule (
         id INTEGER PRIMARY KEY CHECK (id = 1),
         config TEXT NOT NULL
@@ -94,15 +112,21 @@ export function createBookingStore({ databasePath, schedule, now = Date.now }) {
         start_ms INTEGER NOT NULL,
         end_ms INTEGER NOT NULL CHECK (end_ms > start_ms),
         status TEXT NOT NULL CHECK (status IN ('confirmed', 'cancelled')),
-        revision INTEGER NOT NULL CHECK (revision >= 1)
+        revision INTEGER NOT NULL CHECK (revision >= 1),
+        updated_ms INTEGER NOT NULL
       ) STRICT;
       CREATE INDEX IF NOT EXISTS bookings_active_intervals
         ON bookings(start_ms, end_ms) WHERE status = 'confirmed';
     `);
+    if (!database.prepare('PRAGMA table_info(bookings)').all().some(column => column.name === 'updated_ms')) {
+      database.exec('ALTER TABLE bookings ADD COLUMN updated_ms INTEGER NOT NULL DEFAULT 0');
+      database.prepare('UPDATE bookings SET updated_ms = ?').run(now());
+    }
     database.prepare(`
       INSERT INTO schedule VALUES (1, ?)
       ON CONFLICT(id) DO UPDATE SET config = excluded.config
     `).run(JSON.stringify(configuredSchedule));
+    database.exec('COMMIT');
   } catch (error) {
     database.close();
     throw error;
@@ -115,14 +139,15 @@ export function createBookingStore({ databasePath, schedule, now = Date.now }) {
     LIMIT 1
   `);
   const insert = database.prepare(`
-    INSERT INTO bookings VALUES (?, ?, ?, ?, ?, 'confirmed', 1)
+    INSERT INTO bookings (reference, secret_hash, original_start_ms, start_ms, end_ms, status, revision, updated_ms)
+    VALUES (?, ?, ?, ?, ?, 'confirmed', 1, ?)
   `);
   const move = database.prepare(`
-    UPDATE bookings SET start_ms = ?, end_ms = ?, revision = revision + 1
+    UPDATE bookings SET start_ms = ?, end_ms = ?, revision = revision + 1, updated_ms = ?
     WHERE reference = ?
   `);
   const cancel = database.prepare(`
-    UPDATE bookings SET status = 'cancelled', revision = revision + 1 WHERE reference = ?
+    UPDATE bookings SET status = 'cancelled', revision = revision + 1, updated_ms = ? WHERE reference = ?
   `);
 
   function transaction(operation) {
@@ -145,23 +170,28 @@ export function createBookingStore({ databasePath, schedule, now = Date.now }) {
     return row;
   }
 
-  function nextEnd(start, except = '') {
+  function hasConflict(start, end, schedule, except = '') {
+    const buffer = (schedule.bufferMinutes ?? 0) * MINUTE;
+    return Boolean(conflict.get(end + buffer, start - buffer, except));
+  }
+
+  function nextEnd(start, timestamp, except = '') {
     const activeSchedule = JSON.parse(readSchedule.get().config);
-    if (!Number.isSafeInteger(start) || !candidateSlots(activeSchedule, now()).includes(start)) {
+    if (!Number.isSafeInteger(start) || !candidateSlots(activeSchedule, timestamp).includes(start)) {
       throw new BookingError(409, 'This time is no longer available. Refresh and choose another time.');
     }
     const end = start + activeSchedule.durationMinutes * MINUTE;
-    if (conflict.get(end, start, except)) {
+    if (hasConflict(start, end, activeSchedule, except)) {
       throw new BookingError(409, 'This time is no longer available. Refresh and choose another time.');
     }
     return end;
   }
 
-  function checkRevision(row, revision) {
+  function checkRevision(row, revision, timestamp) {
     if (row.revision !== revision || row.status !== 'confirmed') {
       throw new BookingError(409, 'This booking has changed. Reload it to continue.');
     }
-    if (row.start_ms <= now()) throw new BookingError(409, 'This booking has already started.');
+    if (row.start_ms <= timestamp) throw new BookingError(409, 'This booking has already started.');
   }
 
   return {
@@ -170,7 +200,7 @@ export function createBookingStore({ databasePath, schedule, now = Date.now }) {
       const { timeZone, durationMinutes } = activeSchedule;
       const slots = candidateSlots(activeSchedule, now())
         .map(start => ({ start, end: start + durationMinutes * MINUTE }))
-        .filter(({ start, end }) => !conflict.get(end, start, ''));
+        .filter(({ start, end }) => !hasConflict(start, end, activeSchedule));
       return { timeZone, durationMinutes, slots };
     },
     create({ reference, secret, start }) {
@@ -184,8 +214,9 @@ export function createBookingStore({ databasePath, schedule, now = Date.now }) {
           if (existing.original_start_ms !== start) throw new BookingError(409, 'Booking reference already in use.');
           return publicBooking(existing);
         }
-        const end = nextEnd(start);
-        insert.run(reference, digest(secret), start, start, end);
+        const timestamp = now();
+        const end = nextEnd(start, timestamp);
+        insert.run(reference, digest(secret), start, start, end, timestamp);
         return publicBooking(get.get(reference));
       });
     },
@@ -195,9 +226,10 @@ export function createBookingStore({ databasePath, schedule, now = Date.now }) {
     reschedule(reference, secret, { start, revision }) {
       return transaction(() => {
         const row = authenticate(reference, secret);
-        checkRevision(row, revision);
+        const timestamp = now();
+        checkRevision(row, revision, timestamp);
         if (start === row.start_ms) return publicBooking(row);
-        move.run(start, nextEnd(start, reference), reference);
+        move.run(start, nextEnd(start, timestamp, reference), timestamp, reference);
         return publicBooking(get.get(reference));
       });
     },
@@ -205,8 +237,9 @@ export function createBookingStore({ databasePath, schedule, now = Date.now }) {
       return transaction(() => {
         const row = authenticate(reference, secret);
         if (row.status === 'cancelled') return publicBooking(row);
-        checkRevision(row, revision);
-        cancel.run(reference);
+        const timestamp = now();
+        checkRevision(row, revision, timestamp);
+        cancel.run(timestamp, reference);
         return publicBooking(get.get(reference));
       });
     },

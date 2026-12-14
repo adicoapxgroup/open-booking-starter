@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Booking Starter demo</title>
+  <link rel="stylesheet" href="./demo.css">
+  <script type="module" src="./demo.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <a href="https://github.com/adicoapxgroup/open-booking-starter">Booking Starter source</a>
+      <button id="reset" type="button">Reset demo</button>
+    </header>
+    <h1>Try booking an appointment</h1>
+    <p>Pick a fictional time, move it, or cancel it. The demo clears when you reload.</p>
+    <div class="columns">
+      <section aria-labelledby="choose-title">
+        <h2 id="choose-title">Choose a time</h2>
+        <label for="slot">Sample appointment, UTC</label>
+        <select id="slot"></select>
+        <button id="confirm" type="button">Confirm booking</button>
+      </section>
+      <section aria-labelledby="booking-title">
+        <h2 id="booking-title">Your demo booking</h2>
+        <p id="booking" role="status">No booking yet.</p>
+        <div class="actions">
+          <button id="move" type="button" disabled>Reschedule</button>
+          <button id="cancel" type="button" disabled>Cancel booking</button>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

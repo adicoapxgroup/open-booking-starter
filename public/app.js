@@ -3,7 +3,7 @@ const fields = Object.fromEntries([
   'zone', 'day', 'slots', 'host-details', 'availability-message', 'management-message',
   'booking-review', 'review-title', 'review-times', 'confirm', 'discard', 'retry-create', 'refresh',
   'lookup', 'lookup-code', 'lookup-button', 'current', 'current-title', 'current-details', 'manage-actions',
-  'move', 'cancel', 'cancel-review', 'confirm-cancel', 'keep', 'saved-code', 'new-code', 'copy',
+  'move', 'cancel', 'calendar', 'cancel-review', 'confirm-cancel', 'keep', 'saved-code', 'new-code', 'copy',
 ].map(id => [id, element(id)]));
 
 let availability;
@@ -38,7 +38,7 @@ function showMessage(target, message, error = false) {
   fields[target].dataset.error = String(error);
 }
 
-async function request(path, { method = 'GET', details, secret } = {}) {
+async function request(path, { method = 'GET', details, secret, download = false } = {}) {
   let response;
   try {
     response = await fetch(path, {
@@ -52,6 +52,7 @@ async function request(path, { method = 'GET', details, secret } = {}) {
   } catch {
     throw new Error('Connection interrupted. Try again.');
   }
+  if (download && response.ok) return response.blob();
   const data = await response.json();
   if (!response.ok) {
     const error = new Error(data.error);
@@ -304,6 +305,20 @@ fields['confirm-cancel'].addEventListener('click', () =>
       showMessage('availability-message', error.message, true);
     }
   }));
+fields.calendar.addEventListener('click', () => act(fields.calendar, 'management-message', async () => {
+  const file = await request(`/api/bookings/${credentials.reference}/calendar`, {
+    secret: credentials.secret, download: true,
+  });
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'appointment.ics';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1_000);
+  showMessage('management-message', 'Calendar file downloaded.');
+}));
 fields.copy.addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(fields['new-code'].value);

@@ -6,4 +6,7 @@ export default {
   closeMinute: 17 * 60,
   durationMinutes: 30,
   horizonDays: 14,
+  closedDates: [],
+  minimumNoticeMinutes: 0,
+  bufferMinutes: 0,
 };
